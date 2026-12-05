@@ -8,7 +8,8 @@ Routing is based on a combination of heuristic rules and an ML classifier.
 
 import re
 import os
-import joblib
+#import joblib
+from groq import Groq
 from typing import Optional
 from .schemas import QueryComplexity, RouterDecision
 
@@ -33,6 +34,12 @@ class IntentRouter:
     # Regex couvrant les symboles (<, >) ET les formulations textuelles (inférieur à, moins de...)
     CONSTRAINT_REGEX = r'(?:<|>|<=|>=|=|inférieur à|supérieur à|moins de|plus de|strictement inférieur|strictement supérieur)\s*\d+(?:[\.,]\d+)?\s*(?:j|jours|m|mètres|l/ha|kg/ha|g/ha)?'
 
+    def __init__(self, groq_client: Optional[Groq] = None):
+        # Groq client for the LLM routing fallback.
+        # GROQ_API_KEY must be set in the environment (loaded by backend/config.py).
+        self.groq_client = groq_client or Groq(api_key=os.environ.get("GROQ_API_KEY"))
+
+    """
     def __init__(self, model_path: Optional[str] = "models/router_model.joblib"):
         self.model_path = model_path
         self.classifier_pipeline = None
@@ -43,6 +50,7 @@ class IntentRouter:
                 self.classifier_pipeline = joblib.load(self.model_path)
             except Exception as e:
                 print(f"[WARN] Not possible to load the routing model ({e}). Only heuristic mode activated.")
+    """
 
 
     def _check_heuristics(self, query: str) -> Optional[RouterDecision]:
@@ -85,7 +93,24 @@ class IntentRouter:
         heuristic_decision = self._check_heuristics(query)
         if heuristic_decision is not None:
             return heuristic_decision
+        return _llm_route(query)
 
+        
+    def _llm_route(self, query: str) -> RouterDecision:
+        completion = self.groq_client.chat.completions.create(
+            model="openai/gpt-oss-20b",
+            messages=[{"role": "system", "content": "Classe la question en un seul mot : SIMPLE, COMPLEX ou HORS_CONTEXT. SIMPLE = dose, produit, AMM sur une culture. COMPLEX = comparaison, mélange, plusieurs contraintes. HORS_CONTEXT = hors agriculture."},
+                       {"role": "user", "content": query}],
+            temperature=0,
+            max_tokens=10,
+        )
+        label = completion.choices[0].message.content.strip().upper()
+        if label not in ("SIMPLE", "COMPLEX", "HORS_CONTEXT"):
+            label = "SIMPLE"
+        return RouterDecision(query=query, complexity=QueryComplexity[label],
+            confidence=0.8, decision_source="LLM_ROUTER", reasoning="Classé par LLM Groq.")
+
+        """
         # Phase 2: Classification by ML model (model tres leger)
         if self.classifier_pipeline is not None:
             # (0 = SIMPLE, 1 = COMPLEX, 2 = HORS_CONTEXT)
@@ -110,4 +135,4 @@ class IntentRouter:
         # Phase 3: Fallback by default to HORS_CONTEXT if no model is loaded
         return RouterDecision(query=query, complexity=QueryComplexity.SIMPLE, confidence=0.5,
             decision_source="FALLBACK_DEFAULT", reasoning="Routing SIMPLE by default."
-        )
+        )"""
