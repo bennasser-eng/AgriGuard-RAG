@@ -9,7 +9,7 @@ import os
 from typing import List, Dict, Any, Optional
 from groq import Groq
 
-from src.Cache.semantic_cache import SemanticCache
+#from src.Cache.semantic_cache import SemanticCache
 from src.retrieval.hybrid_search import HybridRetriever
 from src.router.router import IntentRouter
 from src.agent.reasoning_agent import ReasoningAgent
@@ -28,13 +28,20 @@ Règles impératives de traçabilité et de rigueur :
 1. Chaque affirmation, chiffre, dose ou statut d'autorisation doit obligatoirement citer sa source entre crochets à la fin de la phrase ou dans le tableau (ex. [SOURCE 1], [SOURCE 2]).
 2. Pour chaque étape de raisonnement ou point de comparaison, mentionne explicitement le produit, l'AMM et la source documentaire utilisée.
 4. Conclus systématiquement par une section récapitulative listant la correspondance exacte entre chaque [SOURCE X] et la fiche E-Phy associée (Nom, AMM, Culture).
+
+
+Format de réponse obligatoire, en Markdown :
+1. Commence par 2 à 3 phrases qui montrent le resultat, en langage simple.
+2. Utilise des titres ## pour chaque partie : ## Ce que j'ai trouvé, ## Produit A, ## Produit B, ## Comparaison, ## Conclusion.
+3. Explique chaque point en phrases complètes, pas seulement en tableau.
+4. Termine par une conclusion en 2 phrases, et dis ce qui manque si une information n'est pas dans les sources.
 """
 
 class Orchestrator:
     def __init__(self, cache = None, retriever=None, router=None, 
         model_simple: str = "openai/gpt-oss-20b", model_reasoning: str = "openai/gpt-oss-120b"
     ):
-        self.cache = cache or SemanticCache()
+        #self.cache = cache or SemanticCache()
         self.retriever = retriever or HybridRetriever()
         self.router = router or IntentRouter()
         self.model_simple = model_simple
@@ -78,7 +85,7 @@ class Orchestrator:
     def answer(self, query: str, top_k: int = 3, culture: Optional[str] = None, numero_amm=None, type_usage=None):
         """Pipeline: (Embediing de query -> Matching with Cache) -> Routing -> Retrieval -> Formatting -> Inférence Groq."""
 
-        # we check if query matches a known intent in the cache (greetings, out_of_scope, etc.)(the cache is in semantic_cache_seeds.json)
+        """# we check if query matches a known intent in the cache (greetings, out_of_scope, etc.)(the cache is in semantic_cache_seeds.json)
         cache_response = self.cache.match(query)
         if cache_response:
             intent, response, score = cache_response
@@ -86,13 +93,30 @@ class Orchestrator:
             return {"answer": response, "sources": [], "query_complexity": "HORS_CONTEXT"}
         
         print("[CACHE MISS] Requête à transmettre au routeur d'intention.")
+        """
         
         # Routing d'intention
         intent_router_decision = self.router.route(query=query)
         is_complex = getattr(intent_router_decision, "complexity", None) == QueryComplexity.COMPLEX
         is_hors_context = getattr(intent_router_decision, "complexity", None) == QueryComplexity.HORS_CONTEXT
-        
-        
+
+       
+        if is_hors_context:
+            # Petit LLM, réponse stricte minimum, sans RAG
+            try:
+                completion = self.client.chat.completions.create(
+                    model="llama-3.1-8b-instant",
+                    messages=[
+                        {"role": "system", "content": "Tu es l'assistant AgriGuard. Réponds en 1 phrase maximum, en français, de façon polie et brève. Ne parle jamais de produits phytosanitaires, de doses ou d'AMM. Si la question sort du périmètre agricole, dis-le en 1 phrase."},
+                        {"role": "user", "content": query}
+                    ],
+                    temperature=0.3,
+                    max_tokens=100
+                )
+            except Exception:
+                answer_text = "Bonjour, je suis AgriGuard, assistant phytosanitaire E-Phy."
+            return {"answer": completion.choices[0].message.content, "sources": [], "query_complexity": "HORS_CONTEXT"}
+
         if is_complex:
             print(f"[RAG-Enhanced-Agent] Passage via ReasoningAgent ({self.reasoning_agent.model_name})...")
             result = self.reasoning_agent.run(query=query, top_k_per_subquery=top_k)
@@ -106,14 +130,14 @@ class Orchestrator:
             }
 
         
-        elif is_hors_context:
+        """elif is_hors_context:
             return {
                 "answer": "Cette question sort du périmètre réglementaire phytosanitaire officiel (données E-Phy/ANSES)."
                 "Je suis désolé, je ne peux pas fournir d'informations sur ce sujet.",
                 "thought": None,
                 "sources": [],
                 "query_complexity": "HORS_CONTEXT",
-            }
+            }"""
 
 
         else:
