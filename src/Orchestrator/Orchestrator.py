@@ -117,7 +117,7 @@ class Orchestrator:
                 answer_text = "Bonjour, je suis AgriGuard, assistant phytosanitaire E-Phy."
             return {"answer": completion.choices[0].message.content, "sources": [], "query_complexity": "HORS_CONTEXT"}
 
-        if is_complex:
+        elif is_complex:
             print(f"[RAG-Enhanced-Agent] Passage via ReasoningAgent ({self.reasoning_agent.model_name})...")
             result = self.reasoning_agent.run(query=query, top_k_per_subquery=top_k)
 
