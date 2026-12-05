@@ -113,10 +113,13 @@ class Orchestrator:
                     temperature=0.3,
                     max_tokens=100
                 )
+                answer_text = completion.choices[0].message.content
+
             except Exception:
                 answer_text = "Bonjour, je suis AgriGuard, assistant phytosanitaire E-Phy."
-            return {"answer": completion.choices[0].message.content, "sources": [], "query_complexity": "HORS_CONTEXT"}
+            return {"answer": answer_text, "sources": [], "query_complexity": "HORS_CONTEXT"}
 
+        
         elif is_complex:
             print(f"[RAG-Enhanced-Agent] Passage via ReasoningAgent ({self.reasoning_agent.model_name})...")
             result = self.reasoning_agent.run(query=query, top_k_per_subquery=top_k)
