@@ -104,11 +104,10 @@ class IntentRouter:
             else:
                 raise ValueError(f"Unexpected prediction value: {pred}")
             
-            return RouterDecision(query=query, complexity=complexity, confidence=round(confidence, 4), decision_source="CLASSIFIER_MODEL", 
-                                  reasoning=f"Routing {complexity.value} based on the ML model (confidence: {confidence:.2%})."
+            return RouterDecision(query=query, complexity=complexity, confidence=round(confidence, 4), decision_source="CLASSIFIER_MODEL", reasoning=f"Routing {complexity.value} based on the ML model (confidence: {confidence:.2%})."
             )
 
         # Phase 3: Fallback by default to HORS_CONTEXT if no model is loaded
-        return RouterDecision(query=query, complexity=QueryComplexity.HORS_CONTEXT, confidence=0.5,
-            decision_source="FALLBACK_DEFAULT", reasoning="Routing HORS_CONTEXT by default (no ML model loaded)."
+        return RouterDecision(query=query, complexity=QueryComplexity.SIMPLE, confidence=0.5,
+            decision_source="FALLBACK_DEFAULT", reasoning="Routing SIMPLE by default."
         )

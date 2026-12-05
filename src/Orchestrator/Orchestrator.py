@@ -43,7 +43,7 @@ class Orchestrator:
     ):
         #self.cache = cache or SemanticCache()
         self.retriever = retriever or HybridRetriever()
-        self.router = router or IntentRouter()
+        self.router = router or IntentRouter(model_path=None)
         self.model_simple = model_simple
         self.model_reasoning = model_reasoning
 
@@ -95,7 +95,7 @@ class Orchestrator:
             # Petit LLM, réponse stricte minimum, sans RAG
             try:
                 completion = self.client.chat.completions.create(
-                    model="llama-3.1-8b-instant",
+                    model="gpt-oss-20b",
                     messages=[
                         {"role": "system", "content": "Tu es l'assistant AgriGuard. Réponds en 1 phrase maximum, en français, de façon polie et brève. Ne parle jamais de produits phytosanitaires, de doses ou d'AMM. Si la question sort du périmètre agricole, dis-le en 1 phrase."},
                         {"role": "user", "content": query}

@@ -1,5 +1,5 @@
 fastapi
-scikit-learn
+#scikit-learn
 uvicorn
 groq
 qdrant-client
