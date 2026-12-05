@@ -84,16 +84,6 @@ class Orchestrator:
  
     def answer(self, query: str, top_k: int = 3, culture: Optional[str] = None, numero_amm=None, type_usage=None):
         """Pipeline: (Embediing de query -> Matching with Cache) -> Routing -> Retrieval -> Formatting -> Inférence Groq."""
-
-        """# we check if query matches a known intent in the cache (greetings, out_of_scope, etc.)(the cache is in semantic_cache_seeds.json)
-        cache_response = self.cache.match(query)
-        if cache_response:
-            intent, response, score = cache_response
-            print(f"[CACHE HIT] Intent: {intent} | Score: {score:.4f}\nRéponse: {response}")
-            return {"answer": response, "sources": [], "query_complexity": "HORS_CONTEXT"}
-        
-        print("[CACHE MISS] Requête à transmettre au routeur d'intention.")
-        """
         
         # Routing d'intention
         intent_router_decision = self.router.route(query=query)
@@ -131,17 +121,6 @@ class Orchestrator:
                 "thought": result.get("thought", ""),
                 "query_complexity": "COMPLEX",
             }
-
-        
-        """elif is_hors_context:
-            return {
-                "answer": "Cette question sort du périmètre réglementaire phytosanitaire officiel (données E-Phy/ANSES)."
-                "Je suis désolé, je ne peux pas fournir d'informations sur ce sujet.",
-                "thought": None,
-                "sources": [],
-                "query_complexity": "HORS_CONTEXT",
-            }"""
-
 
         else:
             # Branche RAG Simple
