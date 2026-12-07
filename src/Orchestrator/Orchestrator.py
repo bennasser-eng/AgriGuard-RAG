@@ -43,7 +43,7 @@ class Orchestrator:
     ):
         #self.cache = cache or SemanticCache()
         self.retriever = retriever or HybridRetriever()
-        self.router = router or IntentRouter(model_path=None)
+        self.router = router or IntentRouter()
         self.model_simple = model_simple
         self.model_reasoning = model_reasoning
 
