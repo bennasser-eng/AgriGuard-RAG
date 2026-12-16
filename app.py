@@ -10,10 +10,12 @@ COMPLEXITY_LABELS = {"SIMPLE": "Analyse simple", "COMPLEX": "Analyse complexe", 
 st.set_page_config(page_title="AgriGuard", page_icon="🌾", layout="wide")
 st.markdown("""<style>
 section[data-testid="stSidebar"] {background-color: #14532d;}
-section[data-testid="stSidebar"] * {color: white !important;}
+section[data-testid="stSidebar"] h1, section[data-testid="stSidebar"] label, section[data-testid="stSidebar"] p {color: white !important;}
+section[data-testid="stSidebar"] .stButton button {background-color: white; color: #14532d !important; border-radius: 10px; text-align: left; white-space: normal; height: auto;}
+section[data-testid="stSidebar"] div[data-baseweb="select"] > div {background-color: white; color: #111827 !important;}
 div[data-testid="stChatMessage"] {border-radius: 12px; padding: 4px 8px;}
-.stButton button {border-radius: 10px; text-align: left; white-space: normal; height: auto;}
 </style>""", unsafe_allow_html=True)
+
 
 @st.cache_resource
 def get_orchestrator():
