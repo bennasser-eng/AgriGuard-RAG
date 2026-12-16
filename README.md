@@ -115,3 +115,7 @@ npm run dev
 * [ ] Phase 5: RAG Evaluation Framework
 * [ ] Phase 6: Multi-domain multi-RAG (medical, legal)
 * [ ] Phase 7: Regulatory Guardrails & Evaluation (Ragas)
+
+
+# Generer le graph via LangGraph
+python -c "from src.orchestrator import Orchestrator; open('graph_complet.png','wb').write(Orchestrator().graph.get_graph(xray=True).draw_mermaid_png())"
