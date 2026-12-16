@@ -4,7 +4,10 @@ import streamlit as st
 from src.orchestrator.orchestrator import Orchestrator
 
 CULTURES = ["Toutes", "Blé", "Orge", "Maïs", "Maïs doux", "Tournesol", "Porte graine - Maïs"]
-SUGGESTIONS = ["Quels sont les produits homologués sur blé, et quelles sont leurs doses maximales?", "Quelle est la dose maximale de SARACEN DELTA sur orge?", "Quels produits sont autorisés sur maïs, et pour quels usages?", "Quels produits sont homologués sur tournesol?"]
+
+SUGGESTIONS = ["Quelle est la dose maximale de SARACEN DELTA sur orge ?", "Quels produits sont homologués sur blé, et quelles sont leurs doses maximales ?", "Quels produits sont autorisés sur maïs, et pour quels usages ?", "Quels produits sont homologués sur tournesol ?", "Quelle est la dose maximale d'AURORA 40 WG sur blé ?", "Quels produits de désherbage sont homologués sur orge ?", "Quels produits sont homologués sur maïs doux ?", "Compare les produits homologués sur blé et sur orge pour le désherbage."]
+
+
 COMPLEXITY_LABELS = {"SIMPLE": "Analyse simple", "COMPLEX": "Analyse complexe", "COMPLEXE": "Analyse complexe", "HORS_CONTEXT": "Hors contexte"}
 
 st.set_page_config(page_title="AgriGuard", page_icon="🌾", layout="wide")
