@@ -3,10 +3,10 @@
 from src.orchestrator.state import AgentState
 
 
-def make_retrieval_node(retriever):
+def make_rag_node(retriever):
     """Build the LangGraph node that fetches E-Phy documents from Qdrant."""
 
-    def retrieval_node(state: AgentState) -> dict:
+    def rag_node(state: AgentState) -> dict:
         try:
             retrieved_docs = retriever.search(
                 query=state["query"],
@@ -21,4 +21,4 @@ def make_retrieval_node(retriever):
 
         return {"sources": retrieved_docs}
 
-    return retrieval_node
+    return rag_node

@@ -31,37 +31,32 @@ def _decision(complexity: QueryComplexity, query: str = "test") -> RouterDecisio
     )
 
 
+
 @pytest.fixture
 def orch_deps(monkeypatch):
     monkeypatch.setenv("GROQ_API_KEY", "test-groq-key")
-
+    
     fake_groq_client = MagicMock()
-    fake_reasoning_agent = MagicMock()
-    fake_reasoning_agent.model_name = "openai/gpt-oss-120b"
     fake_retriever = MagicMock()
     fake_router = MagicMock()
-
+    
     monkeypatch.setattr(orchestrator_module, "Groq", lambda api_key: fake_groq_client)
-    monkeypatch.setattr(
-        orchestrator_module,
-        "ReasoningAgent",
-        lambda retriever, model_name: fake_reasoning_agent,
-    )
-
     orch = Orchestrator(retriever=fake_retriever, router=fake_router)
+    
     return {
-        "orch": orch,
-        "groq": fake_groq_client,
-        "agent": fake_reasoning_agent,
-        "retriever": fake_retriever,
-        "router": fake_router,
+        "orch": orch, 
+        "groq": fake_groq_client, 
+        "retriever": fake_retriever,    
+        "router": fake_router
     }
 
+
+
+    
 
 def test_init_raises_without_groq_api_key(monkeypatch):
     monkeypatch.delenv("GROQ_API_KEY", raising=False)
     monkeypatch.setattr(orchestrator_module, "Groq", MagicMock())
-    monkeypatch.setattr(orchestrator_module, "ReasoningAgent", MagicMock())
 
     with pytest.raises(ValueError, match="GROQ_API_KEY"):
         Orchestrator(retriever=MagicMock(), router=MagicMock())
@@ -107,7 +102,6 @@ def test_answer_hors_context_skips_rag_and_uses_small_llm(orch_deps):
         "sub_queries": [],    
     }
     orch_deps["retriever"].search.assert_not_called()
-    orch_deps["agent"].run.assert_not_called()
 
 
 def test_answer_hors_context_fallback_on_groq_error(orch_deps):
@@ -124,29 +118,29 @@ def test_answer_hors_context_fallback_on_groq_error(orch_deps):
         "sub_queries": [],    
     }
 
-def test_answer_complex_routes_to_reasoning_agent(orch_deps):
+
+def test_answer_complex_routes_to_reasoning_subgraph(orch_deps):
     orch_deps["router"].route.return_value = _decision(QueryComplexity.COMPLEX)
-    orch_deps["agent"].run.return_value = {
-        "answer": "Comparaison complète [SOURCE 1].",
-        "sources": [{"nom_produit": "NEMO", "numero_amm": "111"}],
-        "sub_queries": ["dose NEMO blé", "dose CUTER blé"],
-        "thought": "Comparaison des deux spécialités.",
-    }
+    
+    orch_deps["retriever"].search.return_value = [{"nom_produit": "NEMO", "numero_amm": "2160305", 
+                                                   "culture": "BLÉ", "type_usage": "Fongicide", 
+                                                   "content": "Dose max 1.0 L/ha"}]
+    
+    orch_deps["groq"].chat.completions.create.side_effect = [
+        _make_completion('{"thought": "Comparaison des deux spécialités.", "sub_queries": ["dose NEMO blé", "dose CUTER blé"]}'), _make_completion("Comparaison complète, AMM 2160305 [SOURCE 1].")
+    ]
 
     res = orch_deps["orch"].answer("Compare NEMO et CUTER sur blé", top_k=4)
 
-    orch_deps["agent"].run.assert_called_once_with(
-        query="Compare NEMO et CUTER sur blé",
-        top_k_per_subquery=4,
-    )
-    orch_deps["retriever"].search.assert_not_called()
+    assert orch_deps["retriever"].search.call_count == 2
     assert res["query_complexity"] == "COMPLEX"
-    assert res["answer"] == "Comparaison complète [SOURCE 1]."
+    assert res["answer"] == "Comparaison complète, AMM 2160305 [SOURCE 1]."
     assert res["sub_queries"] == ["dose NEMO blé", "dose CUTER blé"]
     assert res["thought"] == "Comparaison des deux spécialités."
     assert len(res["sources"]) == 1
 
 
+    
 def test_answer_simple_calls_retriever_with_filters_and_groq(orch_deps):
     docs = [
         {
@@ -210,4 +204,3 @@ def test_close_closes_retriever_and_reasoning_agent(orch_deps):
     orch_deps["orch"].close()
 
     orch_deps["retriever"].close.assert_called_once()
-    orch_deps["agent"].close.assert_called_once()

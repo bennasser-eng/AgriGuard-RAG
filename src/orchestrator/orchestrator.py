@@ -9,18 +9,17 @@ from typing import Any, Dict, List, Optional
 from groq import Groq
 
 from src.orchestrator.graph import build_orchestrator_graph
-from src.orchestrator.nodes.synthesis_node import SYSTEM_PROMPT, format_context
-from src.agent.reasoning_agent import ReasoningAgent
+from src.orchestrator.nodes.rag.synthesis_node import format_context
 from src.retrieval.hybrid_search import HybridRetriever
 from src.router.router import IntentRouter
 
 
 class Orchestrator:
-    def __init__(self, cache=None, retriever=None, router=None, model_simple: str = "openai/gpt-oss-20b", model_reasoning: str = "openai/gpt-oss-120b"):
+    def __init__(self, cache=None, retriever=None, router=None, model_rag: str = "openai/gpt-oss-20b", model_reasoning: str = "openai/gpt-oss-120b"):
         
         self.retriever = retriever or HybridRetriever()
         self.router = router or IntentRouter()
-        self.model_simple = model_simple
+        self.model_rag = model_rag
         self.model_reasoning = model_reasoning
 
         api_key = os.getenv("GROQ_API_KEY")
@@ -39,17 +38,15 @@ class Orchestrator:
             )
 
         self.client = Groq(api_key=api_key)
-        self.reasoning_agent = ReasoningAgent(
-            retriever=self.retriever,
-            model_name=self.model_reasoning,
-        )
+        
         self.graph = build_orchestrator_graph(
-            router=self.router,
-            retriever=self.retriever,
-            reasoning_agent=self.reasoning_agent,
-            groq_client=self.client,
-            model_simple=self.model_simple,
+            router=self.router, 
+            retriever=self.retriever, 
+            groq_client=self.client, 
+            model_rag=self.model_rag, 
+            model_reasoning=self.model_reasoning
         )
+        
 
 
     def _format_context(self, docs: List[Dict[str, Any]]) -> str:
@@ -69,13 +66,12 @@ class Orchestrator:
             }
         )
 
-        
         return {
-            "answer": result.get("answer", ""),
-            "sources": result.get("sources", []),
+            "answer": result.get("answer", "") or "",
+            "sources": result.get("sources", []) or [],
             "query_complexity": result.get("complexity", "SIMPLE"),
-            "thought": result.get("thought") or "",
-            "sub_queries": result.get("sub_queries", []),
+            "thought":result.get("thought") or "",
+            "sub_queries": result.get("sub_queries", []) or [],
             }
        
 
@@ -84,5 +80,3 @@ class Orchestrator:
         """Ferme les connexions actives sans lever d'exception si non implémenté."""
         if hasattr(self, "retriever") and self.retriever and hasattr(self.retriever, "close"):
             self.retriever.close()
-        if hasattr(self, "reasoning_agent") and self.reasoning_agent and hasattr(self.reasoning_agent, "close"):
-            self.reasoning_agent.close()

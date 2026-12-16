@@ -45,17 +45,17 @@ def format_context(docs: List[Dict[str, Any]]) -> str:
     return "\n".join(formatted_chunks)
 
 
-def make_synthesis_node(client, model_simple: str):
+def make_rag_synthesis_node(client, model_rag: str):
     """Build the LangGraph node that generates an answer from retrieved sources."""
 
-    def synthesis_node(state: AgentState) -> dict:
-        print(f"[RAGAgent] Aiguillage RAG Simple ({model_simple})...")
+    def synthesis_rag_node(state: AgentState) -> dict:
+        print(f"[RAGAgent] Aiguillage RAG Simple ({model_rag})...")
         context_str = format_context(state.get("sources", []))
-        user_prompt = f"CONTEXTE:\n{context_str}\n\nQUESTION:\n{state['query']}"
+        user_prompt = f"CONTEXTE:\n{context_str}\n\nQUESTION:\n{state.get("query") or ""}"
 
         try:
             chat_completion = client.chat.completions.create(
-                model=model_simple,
+                model=model_rag,
                 messages=[
                     {"role": "system", "content": SYSTEM_PROMPT},
                     {"role": "user", "content": user_prompt},
@@ -64,9 +64,12 @@ def make_synthesis_node(client, model_simple: str):
                 max_tokens=1024,
             )
             response_text = chat_completion.choices[0].message.content
+
         except Exception as exc:
-            response_text = f"[Erreur Groq] Échec de l'inférence : {exc}"
+            print(f"[RAGAgent Warning] Échec Groq : {exc}")
+            response_text = ""
 
-        return {"answer": response_text, "thought": None}
 
-    return synthesis_node
+        return {"answer": response_text or "", "thought": ""}
+
+    return synthesis_rag_node
