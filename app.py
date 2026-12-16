@@ -15,7 +15,7 @@ for secret_key in ["GROQ_API_KEY", "QDRANT_URL", "QDRANT_API_KEY"]:
     if hasattr(st, "secrets") and secret_key in st.secrets:
         os.environ[secret_key] = str(st.secrets[secret_key]).strip()
 
-from src.Orchestrator import Orchestrator
+from src.orchestrator import Orchestrator
 
 
 # 2. Gestion de l'état (Session State)

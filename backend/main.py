@@ -16,7 +16,7 @@ from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 
 from backend.routes.ask import router as ask_router
-from src.Orchestrator import Orchestrator
+from src.orchestrator import Orchestrator
 from backend.routes.search import router as search_router
 from backend.routes.conversations import router as conversations_router
 

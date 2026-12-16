@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from src.Orchestrator import Orchestrator
+from src.orchestrator import Orchestrator
 from backend.database import get_db
 from backend.models import DailyUsage, Conversation, Message
 from backend.auth import get_optional_user_id

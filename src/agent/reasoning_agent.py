@@ -36,6 +36,13 @@ Règles de conduite :
 2. Ne suppose jamais de valeurs et n'invente aucun délai, dosage ou numéro d'AMM.
 3. Cite systématiquement le nom des produits et leurs numéros d'AMM.
 4. Explique clairement ton raisonnement étape par étape dans la réponse finale.
+
+Format de réponse obligatoire, en Markdown :
+1. Commence par 2 à 3 phrases qui expliquent ce que tu as trouvé, en langage simple.
+2. Utilise des titres ## pour chaque partie : ## Ce que j'ai trouvé, ## Produit A, ## Produit B, ## Comparaison, ## Conclusion.
+3. Explique chaque point en phrases complètes, pas seulement en tableau.
+4. Le tableau ne sert qu'en résumé, à la fin de la comparaison, pas comme seule réponse.
+5. Termine par une conclusion en 2 phrases, et dis ce qui manque si une information n'est pas dans les sources.
 """
 
 

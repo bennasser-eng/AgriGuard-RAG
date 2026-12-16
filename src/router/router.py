@@ -8,46 +8,56 @@ Routing is based on a combination of heuristic rules and an LLM classifier (Groq
 
 import re
 import os
-# import joblib  # kept in archive: ML router removed to fit the Render free tier (512 MB)
+import joblib  # kept in archive: ML router removed to fit the Render free tier (512 MB)
 from groq import Groq
 from typing import Optional
 from .schemas import QueryComplexity, RouterDecision
+
+from pathlib import Path
+import configparser
+
+# --- Config ----
+config_path = Path(".config")
+if config_path.exists():
+    cfg = configparser.ConfigParser()
+    cfg.read(config_path)
+    if cfg.has_section("groq"):
+        os.environ["GROQ_API_KEY"] = cfg.get("groq", "GROQ_API_KEY")
+    
 
 class IntentRouter:
 
     COMPLEX_KEYWORDS = [
         # Verbes et variantes de comparaison
-        "comparer", "compare", "comparatif", "comparaison",
-        "différence", "différent", "différentes",
-        "la même", "le même", "les mêmes", "identique",
-        "versus", "vs", "choisir entre",
+        "comparer", "compare", "comparatif", "comparaison", "différence", "différent", "différentes",
+        "la même", "le même", "les mêmes", "identique", "versus", "vs", "choisir entre",
+        
         # Notions agronomiques complexes
-        "programme", "mélange", "compatibilité", "alterner", "alternance",
-        "sans", "alternative", "compromis", "efficacité relative"
+        "programme", "mélange", "compatibilité", "alterner", "alternance", "sans", "alternative", "compromis", "efficacité relative"
     ]
 
-    HORS_CONTEXT_KEYWORDS = ["finance", "meteo", "politique", "sport", "football",
-                            "basketball", "hockey", "handball", "cinema", "musique",
-                            "voyage", "tourisme", "économie", "cours du marché"]
+    HORS_CONTEXT_KEYWORDS = ["finance", "meteo", "politique", "sport", "football", "basketball", "hockey", "handball", "cinema", "musique", "voyage", "tourisme", "économie", "cours du marché", "pluie", "temps"]
 
     # Regex couvrant les symboles (<, >) ET les formulations textuelles (inférieur à, moins de...)
     CONSTRAINT_REGEX = r'(?:<|>|<=|>=|=|inférieur à|supérieur à|moins de|plus de|strictement inférieur|strictement supérieur)\s*\d+(?:[\.,]\d+)?\s*(?:j|jours|m|mètres|l/ha|kg/ha|g/ha)?'
+    
 
-    def __init__(self, groq_client: Optional[Groq] = None):
-        # Groq client for the LLM routing fallback.
-        # GROQ_API_KEY must be set in the environment (loaded by backend/config.py).
-        self.groq_client = groq_client or Groq(api_key=os.environ.get("GROQ_API_KEY"))
+    # ML router ou LLM
+    def __init__(self, model_path: Optional[str] = "models/router_model.joblib"):
+         self.model_path = model_path
+         self.classifier_pipeline = None
+         
+         # Groq client for the LLM routing fallback.
+         self.groq_client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
 
-    # --- Archived ML router (kept for reuse, not loaded) ---
-    # def __init__(self, model_path: Optional[str] = "models/router_model.joblib"):
-    #     self.model_path = model_path
-    #     self.classifier_pipeline = None
-    #     if self.model_path and os.path.exists(self.model_path):
-    #         try:
-    #             self.classifier_pipeline = joblib.load(self.model_path)
-    #         except Exception as e:
-    #             print(f"[WARN] Not possible to load the routing model ({e}). Only heuristic mode activated.")
+         if self.model_path and os.path.exists(self.model_path):
+             try:
+                 self.classifier_pipeline = joblib.load(self.model_path)
+             except Exception as e:
+                 print(f"[WARN] Not possible to load the routing model ({e}). Only heuristic mode activated.")
 
+
+    
     def _check_heuristics(self, query: str) -> Optional[RouterDecision]:
         """Fast check by logical rules (< 1 ms)."""
         query_lower = query.lower()
@@ -80,6 +90,7 @@ class IntentRouter:
             )
 
         return None
+        
 
     def _llm_route(self, query: str) -> RouterDecision:
         """LLM routing fallback, only for queries no heuristic matched."""
@@ -97,16 +108,27 @@ class IntentRouter:
             label = "SIMPLE"
 
         if label not in ("SIMPLE", "COMPLEX", "HORS_CONTEXT"):
-            label = "SIMPLE"
+            label = "HORS_CONTEXT"
         return RouterDecision(query=query, complexity=QueryComplexity[label],
             confidence=0.8, decision_source="LLM_ROUTER", reasoning="Classé par LLM Groq.")
 
-    def route(self, query: str) -> RouterDecision:
-        """The principal routing function to determine if a query is SIMPLE, COMPLEX or HORS_CONTEXT."""
-        # Phase 1: Filter heuristically first (fast, < 1 ms)
-        heuristic_decision = self._check_heuristics(query)
-        if heuristic_decision is not None:
-            return heuristic_decision
 
+    
+    def route(self, query):
+        # Phase 1: Filter heuristically first (fast, < 1 ms)
+        heuristic = self._check_heuristics(query)
+        if heuristic is not None:
+            return heuristic
+        
         # Phase 2: LLM routing for ambiguous queries
-        return self._llm_route(query)
+        #return self._llm_route(query)
+
+        if self.classifier_pipeline is not None:
+            pred = int(self.classifier_pipeline.predict([query])[0])
+            mapping = {0: QueryComplexity.SIMPLE,
+                       1: QueryComplexity.COMPLEX,
+                       2: QueryComplexity.HORS_CONTEXT}
+            return RouterDecision(query=query, complexity=mapping.get(pred, QueryComplexity.SIMPLE),
+                confidence=0.9, decision_source="ML_ROUTER", reasoning=f"Classé par le modèle entraîné.")
+        
+        return RouterDecision(query=query, complexity=QueryComplexity.SIMPLE, confidence=0.5, decision_source="FALLBACK", reasoning=f"Classé par le modèle entraîné.")

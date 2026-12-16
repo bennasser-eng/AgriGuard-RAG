@@ -8,7 +8,7 @@ from backend.database import get_db
 from backend.models import DailyUsage, Conversation, Message
 from backend.auth import get_optional_user_id
 from datetime import date
-from src.Orchestrator import Orchestrator
+from src.orchestrator import Orchestrator
 
 router = APIRouter(tags=["stream"])
 

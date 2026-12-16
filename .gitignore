@@ -26,3 +26,6 @@ data/processed/
 .DS_Store
 
 .config
+
+
+.ipynb_checkpoints/
