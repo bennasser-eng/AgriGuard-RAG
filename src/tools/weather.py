@@ -2,8 +2,27 @@ import re
 import requests
 
 KEYWORDS = ["météo", "meteo", "temps", "pluie", "vent", "température", "prévision", "traiter demain", "pulvériser"]
-CITY = re.compile(r"\b(?:à|a|en|sur)\s+([A-ZÀ-Ÿ][a-zà-ÿ\-]+(?:\s+[A-ZÀ-Ÿ][a-zà-ÿ\-]+)?)")
 
+
+CITY_PATTERNS = [
+    re.compile(r"\bville\s+(?:est\s+)?([a-zà-ÿ\-]+(?:\s+[a-zà-ÿ\-]+)?)", re.IGNORECASE),
+    re.compile(r"\b(?:à|a|en|sur)\s+([a-zà-ÿ\-]+(?:\s+[a-zà-ÿ\-]+)?)", re.IGNORECASE),
+]
+
+
+STOP = {"dose", "demain", "temps", "partir", "venir", "faire", "base"}
+
+def _extract_city(query: str) -> str | None:
+    for pattern in CITY_PATTERNS:
+        match = pattern.search(query)
+        if match:
+            city = match.group(1).strip(" ?.")
+            if city.split()[0].lower() not in STOP:
+                return city
+    return None
+
+
+    
 class WeatherTool:
     name = "weather"
     
@@ -11,12 +30,11 @@ class WeatherTool:
         return any(k in query.lower() for k in KEYWORDS)
     
     def run(self, query: str) -> str:
-        match = CITY.search(query)
+        city = _extract_city(query)
     
-        if not match:
+        if not city:
             return "Météo : lieu non précisé, demander la ville à l'utilisateur avant tout conseil."
         
-        city = match.group(1)
         geo = requests.get(
             "https://geocoding-api.open-meteo.com/v1/search", 
             params={"name": city, "count": 1, "language": "fr"}, 
