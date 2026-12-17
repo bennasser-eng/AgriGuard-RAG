@@ -1,6 +1,13 @@
 """AgriGuard Streamlit frontend, close to the React version, without auth."""
+
 import time
 import streamlit as st
+
+from pathlib import Path
+from dotenv import load_dotenv
+load_dotenv(Path(__file__).parent / ".env")
+
+
 from src.orchestrator.orchestrator import Orchestrator
 
 CULTURES = ["Toutes", "Blé", "Orge", "Maïs", "Maïs doux", "Tournesol", "Porte graine - Maïs"]

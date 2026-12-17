@@ -12,16 +12,16 @@ CITY_PATTERNS = [
 
 STOP = {"dose", "demain", "temps", "partir", "venir", "faire", "base"}
 
+DAY_WORDS = {"hier", "demain", "aujourd'hui", "aujourd’hui", "après-demain", "apres-demain"}
+
 def _extract_city(query: str) -> str | None:
     for pattern in CITY_PATTERNS:
         match = pattern.search(query)
         if match:
-            city = match.group(1).strip(" ?.")
-            if city.split()[0].lower() not in STOP:
-                return city
+            words = [w for w in match.group(1).strip(" ?.").split() if w.lower() not in DAY_WORDS]
+            if words and words[0].lower() not in STOP:
+                return " ".join(words)
     return None
-
-
     
 class WeatherTool:
     name = "weather"
