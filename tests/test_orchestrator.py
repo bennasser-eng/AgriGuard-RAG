@@ -92,7 +92,7 @@ def test_answer_hors_context_skips_rag_and_uses_small_llm(orch_deps):
         "Bonjour, je peux vous aider sur les produits E-Phy."
     )
 
-    res = orch_deps["orch"].answer("Salut, quel temps fait-il ?")
+    res = orch_deps["orch"].answer("Salut, comment ca-va ?")
 
     assert res == {
         "answer": "Bonjour, je peux vous aider sur les produits E-Phy.",
@@ -103,6 +103,15 @@ def test_answer_hors_context_skips_rag_and_uses_small_llm(orch_deps):
     }
     orch_deps["retriever"].search.assert_not_called()
 
+
+def test_answer_hors_context_tool_bypasses_llm(orch_deps):
+    orch_deps["router"].route.return_value = _decision(QueryComplexity.HORS_CONTEXT)
+    res = orch_deps["orch"].answer("combien font 0,1 * 12 ?")
+    assert res["answer"] == "Calcul : 0.1 * 12 = 1.2"
+    orch_deps["groq"].chat.completions.create.assert_not_called()
+
+
+    
 
 def test_answer_hors_context_fallback_on_groq_error(orch_deps):
     orch_deps["router"].route.return_value = _decision(QueryComplexity.HORS_CONTEXT)

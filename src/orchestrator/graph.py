@@ -18,12 +18,11 @@ def build_orchestrator_graph(*, router, retriever, groq_client, model_reasoning:
     workflow = StateGraph(AgentState)
 
     workflow.add_node("router", make_router_node(router))
-    workflow.add_node("hors_context", make_hors_context_node(groq_client))
-    #workflow.add_node("retrieval", make_retrieval_node(retriever))
-    #workflow.add_node("reasoning", make_reasoning_node(reasoning_agent))
+    workflow.add_node("hors_context", make_hors_context_node(groq_client, model_rag))
     workflow.add_node("guardrail", make_guardrail_node())
     workflow.add_node("rag", build_rag_subgraph(groq_client=groq_client, retriever=retriever, model_rag=model_rag))
     workflow.add_node("reasoning", build_reasoning_subgraph(groq_client=groq_client, retriever=retriever, model_reasoning=model_reasoning))
+   
     workflow.add_edge(START, "router")
     workflow.add_conditional_edges(
         "router",

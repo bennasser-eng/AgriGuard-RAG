@@ -3,9 +3,11 @@ Sources --> Synthesis
 """
 from src.orchestrator.state import AgentState
 from src.orchestrator.nodes.rag.synthesis_node import format_context
+from src.tools.registry import run_tools
 
 SYNTHESIS_PROMPT = """Tu es un assistant expert de la réglementation phytosanitaire française (données E-Phy).
 Ton rôle est de répondre à une question complexe en analysant et combinant l'ensemble des documents fournis en contexte.
+
 
 Règles de conduite :
 1. Si l'information exacte pour répondre à la question globale ou à une des parties n'est pas présente dans les documents fournis, réponds explicitement ce qui manque.
@@ -27,9 +29,17 @@ def make_reasoning_synthesis_node(groq_client, model_reasoning: str):
     def synthesis_node(state: AgentState) -> AgentState:
         query = state.get("query") or ""
         sources = state.get("sources") or []
-        
+
         if not sources:
             return {"answer": "Je ne dispose pas de cette information dans les fiches E-Phy consultées."}
+        
+        user_prompt = f"Question : {query}\n\nDocuments :\n{format_context(sources)}"
+        
+        tool_results = run_tools(query, "reasoning_synthesis")
+        if tool_results:
+            user_prompt += "\n\nRésultats d'outils (à utiliser tels quels) :\n" + "\n".join(tool_results)
+
+
         try:
             response = groq_client.chat.completions.create(
                 model=model_reasoning, 

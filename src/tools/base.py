@@ -1,0 +1,6 @@
+from typing import Protocol
+
+class Tool(Protocol):
+    name: str
+    def matches(self, query: str) -> bool: ...
+    def run(self, query: str) -> str: ...

@@ -3,6 +3,7 @@
 from typing import Any, Dict, List
 
 from src.orchestrator.state import AgentState
+from src.tools.registry import run_tools
 
 SYSTEM_PROMPT = """Tu es un assistant expert de la réglementation phytosanitaire française (données E-Phy).
 Ton rôle est de répondre aux questions des utilisateurs en t'appuyant STRICTEMENT sur les documents fournis en contexte.
@@ -50,8 +51,13 @@ def make_rag_synthesis_node(client, model_rag: str):
 
     def synthesis_rag_node(state: AgentState) -> dict:
         print(f"[RAGAgent] Aiguillage RAG Simple ({model_rag})...")
+        query = state.get("query") or ""
         context_str = format_context(state.get("sources", []))
-        user_prompt = f"CONTEXTE:\n{context_str}\n\nQUESTION:\n{state.get("query") or ""}"
+        user_prompt = f"CONTEXTE:\n{context_str}\n\nQUESTION:\n{query}"
+
+        tool_results = run_tools(query, "rag_synthesis")
+        if tool_results:
+            user_prompt += "\n\nRésultats d'outils (à utiliser tels quels) :\n" + "\n".join(tool_results)
 
         try:
             chat_completion = client.chat.completions.create(
